@@ -1,0 +1,12 @@
+.env
+__pycache__/
+runs/
+*.pyc
+secrets.toml
+.streamlit/secrets.toml
+*.log
+
+# private working notes (contain server details)
+HANDOFF.md
+NOTES.md
+PROGRESS_AND_HOW_TO_START.txt

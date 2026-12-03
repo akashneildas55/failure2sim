@@ -1,0 +1,65 @@
+{
+  "name": "so101",
+  "label": "SO-101 arm (MuJoCo Menagerie)",
+  "model": "assets/so101/scene_box.xml",
+  "start_keyframe": "pickup",
+  "object_body": "box",
+  "object_geom": "box",
+  "gripper_bodies": ["gripper", "moving_jaw_so101_v1"],
+  "gripper_actuator": "gripper",
+  "grip_close_ctrl": 0.0,
+  "lift_actuator": "shoulder_lift",
+  "pan_actuator": "shoulder_pan",
+  "lift_delta": -0.4,
+  "close_time": 0.6,
+  "hold_time": 1.0,
+  "hold_height": 0.06,
+  "bump_distance": 0.01,
+  "perception_noise_m": 0.01,
+  "nominal_world": {"friction": 1.0, "mass": 0.1, "offset_x": 0.0, "offset_y": 0.0, "object": "box"},
+  "object_geom_line": "type=\"box\" name=\"box\" size=\"0.02 0.02 0.03\"",
+  "object_rgba_line": "rgba=\"0 1 0 1\" contype=\"2\"",
+  "objects": {
+    "box": {"label": "box (4 x 4 x 6 cm)", "geom": null, "upright_z": null, "rgba": "0.2 0.75 0.35 1",
+            "words": ["box", "cube", "block", "brick"]},
+    "cylinder": {"label": "cylinder, 4 cm (stands in for a mug, cup, bottle or can)",
+                 "geom": "type=\"cylinder\" name=\"box\" size=\"0.02 0.02\"", "upright_z": 0.02, "rgba": "0.95 0.75 0.15 1",
+                 "words": ["mug", "cup", "bottle", "glass", "jar", "cylinder"]},
+    "bowl": {"label": "small bowl, 6 cm (a wide, low disc: the widest the SO-101 gripper can hold; not hollow)",
+             "geom": "type=\"cylinder\" name=\"box\" size=\"0.03 0.015\"", "upright_z": 0.015, "rgba": "0.2 0.2 0.25 1",
+             "words": ["bowl", "plate", "dish", "saucer"]}
+  },
+  "default_skill": {"grip_strength": 1.0, "lift_time": 2.0, "approach_time": 1.0, "aim": "blind"},
+  "bounds": {"friction": [0.03, 1.2], "mass": [0.05, 1.0], "offset_x": [-0.03, 0.03], "offset_y": [-0.05, 0.05]},
+  "failure_types": {
+    "slip_drop": {
+      "label": "Object slipped out of the gripper",
+      "knobs": {"friction": [0.05, 0.6], "mass": [0.6, 0.6]},
+      "field_skill": {"grip_strength": 0.3},
+      "fixes": [
+        {"grip_strength": 0.5}, {"grip_strength": 0.5, "lift_time": 4.0},
+        {"grip_strength": 0.75}, {"grip_strength": 0.75, "lift_time": 4.0},
+        {"grip_strength": 1.0}, {"grip_strength": 1.0, "lift_time": 4.0}
+      ],
+      "fix_label": "grip harder / lift slower",
+      "matching_outcomes": ["dropped"],
+      "expected_helpful": {"lift_time": "in real life a slower lift usually helps a slipping grip (less acceleration)"},
+      "recommendation": "Raise the grip strength to the tested value ({fix}) for this object, and check that it does not crush or deform it. On the real arm, test first with the heaviest and most slippery version of the object, then at the edge of the range where the simulation says the fix stops working."
+    },
+    "missed_grasp": {
+      "label": "Gripper missed or bumped the object (object not where expected)",
+      "knobs": {"offset_y": [-0.05, 0.05], "offset_x": [-0.02, 0.02], "mass": [0.05, 0.3]},
+      "field_skill": {"aim": "blind"},
+      "fixes": [{"aim": "perceived"}, {"aim": "perceived", "approach_time": 1.5}],
+      "fix_label": "re-aim at where the camera sees the object",
+      "matching_outcomes": ["missed", "bumped", "knocked_over"],
+      "recommendation": "Add a camera-based re-aim step before grasping: detect where the object really is and turn the arm toward it, instead of going to the usual spot. On the real arm, test it with the object placed off-centre inside the range where the simulation says the fix works, and just outside it, where it should still fail."
+    }
+  },
+  "failure_aliases": {
+    "collision": {"to": "missed_grasp",
+                  "why": "In this simulation bumping depends on how far off the object is, not on approach speed, so it is tested as an aiming error."}
+  },
+  "camera": {"lookat": [0.2, 0.0, 0.06], "distance": 0.55, "azimuth": 150, "elevation": -22},
+  "notes": "Grip strength scales the gripper actuator's gain, bias and force range (1.0 = model default). Values are sim units, not calibrated newtons. Offsets in metres, sideways = y."
+}

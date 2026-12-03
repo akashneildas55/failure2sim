@@ -1,0 +1,15 @@
+mujoco==4.0.1
+numpy==2.2.6
+imageio==2.38.2
+imageio-ffmpeg==0.8.2
+pillow==12.1.1
+requests==2.34.0
+pydantic==2.14.4
+starlette==1.10.0
+uvicorn==0.54.0
+pandas==2.3.2
+pyarrow==26.0.1
+av==15.1.0
+datasets==4.8.5
+huggingface-hub==0.35.3
+lerobot==0.4.4
