@@ -1,0 +1,71 @@
+<!-- MAIN CONSOLE: left = new failure / process tree + film reel, right = GO / result -->
+<div class="console">
+  <div class="topbar">
+    <div class="brand">
+      <h1><span class="eq-brand-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>F2S</h1>
+      <p class="tagline">Every robot failure becomes a tested fix.</p>
+    </div>
+    <div class="topbar-right">
+      <div class="pipeline-strip" aria-label="Pipeline overview">
+        <span class="step">Real failure</span><span class="arrow">&rarr;</span><span class="step">Qualia</span><span class="arrow">&rarr;</span>
+        <span class="step">LLM</span><span class="arrow">&rarr;</span><span class="step">Physics</span><span class="arrow">&rarr;</span>
+        <span class="step final">Verified fix</span>
+      </div>
+      <button class="btn-chip" id="replayIntroBtn">Replay Intro</button>
+      <button class="btn-chip" id="openGateBtn">API Keys</button>
+    </div>
+  </div>
+
+  <div class="quad">
+    <!-- LEFT COLUMN -->
+    <div class="col">
+      <section class="panel input-panel" id="inputPanel">
+        <div class="panel-head"><span>New failure</span></div>
+        <div class="drop" id="dropZone" tabindex="0">
+          <div class="plus">+</div>
+          <div class="drop-title" id="dropTitle">Drop a robot failure video</div>
+          <div class="drop-sub" id="dropSub">mp4 · click to choose a file</div>
+          <input type="file" id="fileInput" accept="video/mp4" hidden>
+        </div>
+        <input type="text" id="taskInput" placeholder="What was the robot trying to do?  e.g. pick up the black bowl and lift it">
+        <div class="or-row">or</div>
+        <div class="src-row">
+          <input type="text" id="hfInput" placeholder="Real recording: owner/dataset:episode">
+          <select id="clipSelect"><option value="">Demo clip (DROID)…</option></select>
+        </div>
+        <label class="checkbox-wrap live-q"><input type="checkbox" id="liveQualia"><span>Live Qualia check (recordings with joint data)</span></label>
+      </section>
+
+      <section class="panel tree-panel" id="treePanel">
+        <div class="panel-head"><span>Under the hood</span><button class="btn-chip" id="newTestBtn">+ New test</button></div>
+        <div class="tree" id="tree"></div>
+      </section>
+
+      <section class="panel reel-panel" id="reelPanel">
+        <div class="panel-head"><span>Past runs</span><span id="reelCount"></span></div>
+        <div class="reel" id="reel"></div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <section class="panel right-panel">
+        <div class="go-wrap" id="goWrap">
+          <div class="go-source" id="goSource">Choose a failure on the left</div>
+          <button class="go" id="goBtn" disabled>GO</button>
+          <div class="go-status" id="goStatus"></div>
+          <div class="go-hint" id="goHint">Qualia judges the failure, the LLM designs test variations, and MuJoCo physics decides which fix really holds.</div>
+        </div>
+        <div class="result" id="result"></div>
+      </section>
+    </div>
+  </div>
+  <div class="limits-mini"><b>Honest limits:</b> simulation only (a fix that holds in sim still needs a real-robot test) · one simulated arm (SO-101) with a box, mug-like cylinder or small bowl · failure types: slip/drop and missed grasp, others are refused · sim values are not calibrated to a real robot · DROID demo clips are a different robot · demo Qualia results are cached.</div>
+</div>
+
+<div class="modal" id="detailsModal">
+  <div class="modal-box">
+    <div class="panel-head"><span id="modalTitle">Details</span><button class="btn-chip" id="modalClose">Close</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>

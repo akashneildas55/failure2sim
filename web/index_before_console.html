@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F2S — Every robot failure becomes a tested fix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0C0E;
+    --surface: #13151A;
+    --surface-elevated: #171A21;
+    --text: #F4F4F6;
+    --text-muted: #8E93A2;
+    --border: #262A36;
+    --accent: #E8613C;
+    --accent-hover: #F97316;
+    --accent-soft: rgba(232, 97, 60, 0.14);
+    --green: #10B981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --red: #EF4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --grey-tile: #2A2F3D;
+    --font-display: 'Space Grotesk', -apple-system, sans-serif;
+    --font-sans: 'Inter', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 4rem;
+  }
+
+  /* =========================================================
+     0A. PITCH-BLACK SONY-STYLE INTRO SPLASH
+     ========================================================= */
+  .intro-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+  }
+
+  .intro-splash.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-flare {
+    position: absolute;
+    width: 520px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(232, 97, 60, 0.9), #FFFFFF, rgba(232, 97, 60, 0.9), transparent);
+    opacity: 0;
+    transform: scaleX(0.1);
+    animation: flareSweep 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+  }
+
+  @keyframes flareSweep {
+    0% { opacity: 0; transform: scaleX(0.05); }
+    40% { opacity: 1; transform: scaleX(1.1); }
+    100% { opacity: 0; transform: scaleX(1.6); }
+  }
+
+  .intro-logo-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    z-index: 2;
+  }
+
+  .intro-emblem {
+    width: 64px;
+    height: 64px;
+    opacity: 0;
+    transform: scale(0.75);
+    animation: emblemReveal 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+  }
+
+  @keyframes emblemReveal {
+    0% { opacity: 0; transform: scale(0.75) rotate(-12deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  .intro-wordmark {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 9vw, 5.75rem);
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: 0.38em;
+    padding-left: 0.38em;
+    filter: blur(12px);
+    opacity: 0;
+    animation: wordmarkReveal 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+  }
+
+  @keyframes wordmarkReveal {
+    0% {
+      opacity: 0;
+      letter-spacing: 0.42em;
+      filter: blur(14px);
+      transform: scale(1.08);
+    }
+    100% {
+      opacity: 1;
+      letter-spacing: 0.14em;
+      filter: blur(0px);
+      transform: scale(1);
+    }
+  }
+
+  .intro-tagline {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #A1A1AA;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: taglineReveal 0.8s ease 1.1s forwards;
+  }
+
+  @keyframes taglineReveal {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* =========================================================
+     0B. SPLIT-SCREEN API KEY & VAULT LOCK-IN GATE
+     ========================================================= */
+  .api-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    transition: visibility 0.85s;
+  }
+
+  .api-gate.hidden {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (max-width: 860px) {
+    .api-gate {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      overflow-y: auto;
+    }
+  }
+
+  /* Left Pane: Bright-White Tech Blueprint Terminal */
+  .gate-left {
+    background-color: #FFFFFF;
+    background-image:
+      linear-gradient(to right, rgba(20, 20, 19, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(20, 20, 19, 0.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+    border-right: 2px solid #141413;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2.5rem 2rem;
+    position: relative;
+    transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+
+  .api-gate.unlocking .gate-left {
+    transform: translateX(-102%);
+  }
+
+  .blueprint-card {
+    width: 100%;
+    max-width: 420px;
+    background: #FFFFFF;
+    border: 2px solid #141413;
+    box-shadow: 7px 7px 0px #141413;
+    padding: 1.75rem;
+    position: relative;
+  }
+
+  .blueprint-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #5C5B55;
+    padding-bottom: 0.85rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid #E4E4E7;
+  }
+
+  .blueprint-hud .live-chip {
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .blueprint-title {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #141413;
+    margin-bottom: 0.35rem;
+  }
+
+  .blueprint-sub {
+    font-size: 0.9rem;
+    color: #5C5B55;
+    margin-bottom: 1.4rem;
+  }
+
+  .field-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+  }
+
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #141413;
+  }
+
+  .btn-demo-token {
+    background: none;
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .btn-demo-token:hover {
+    text-decoration: underline;
+  }
+
+  .key-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .key-input-wrap input {
+    width: 100%;
+    padding: 0.78rem 3.8rem 0.78rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    background: #FAFAFA;
+    border: 1.5px solid #141413;
+    border-radius: 4px;
+    color: #141413;
+    outline: none;
+    transition: box-shadow 0.15s ease, background 0.15s ease;
+  }
+
+  .key-input-wrap input:focus {
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.2);
+    border-color: var(--accent);
+  }
+
+  .btn-toggle-eye {
+    position: absolute;
+    right: 0.6rem;
+    background: transparent;
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #5C5B55;
+    cursor: pointer;
+    padding: 0.25rem 0.35rem;
+  }
+
+  .btn-toggle-eye:hover {
+    color: #141413;
+  }
+
+  .qualia-toggle-btn {
+    margin-top: 0.9rem;
+    background: none;
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #141413;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0;
+  }
+
+  .qualia-toggle-btn:hover {
+    color: var(--accent);
+  }
+
+  .qualia-drawer {
+    display: none;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #D4D4D8;
+  }
+
+  .qualia-drawer.open {
+    display: block;
+  }
+
+  .key-error {
+    display: none;
+    margin-top: 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--red);
+    font-weight: 600;
+  }
+
+  .btn-engage {
+    margin-top: 1.35rem;
+    width: 100%;
+    padding: 0.9rem 1.25rem;
+    background: #141413;
+    color: #FFFFFF;
+    border: 2px solid #141413;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn-engage:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .btn-engage:active {
+    transform: translate(2px, 2px);
+  }
+
+  /* Right Pane: Mechanical Safe-Dial Vault Rig */
+  .gate-right {
+    background: #0B0C0E;
+    color: #F4F4F5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+
+  .api-gate.unlocking .gate-right {
+    transform: translateX(102%);
+  }
+
+  .gate-right::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
+  }
+
+  .rig-hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    color: #A1A1AA;
+    z-index: 2;
+  }
+
+  .rig-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #E4E4E7;
+    font-weight: 600;
+  }
+
+  .rig-led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #71717A;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .gate-right.awake .rig-led {
+    background: #F97316;
+    box-shadow: 0 0 10px #F97316;
+  }
+
+  .gate-right.locked .rig-led {
+    background: #22C55E;
+    box-shadow: 0 0 12px #22C55E;
+  }
+
+  .rig-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+    min-height: 260px;
+  }
+
+  .rig-svg {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    overflow: visible;
+  }
+
+  .rig-ring-outer {
+    transform-origin: 160px 140px;
+    transition: stroke 0.4s ease;
+  }
+
+  .gate-right.awake .rig-ring-outer {
+    stroke: rgba(232, 97, 60, 0.55);
+    animation: ringRotateCW 3.5s linear infinite;
+  }
+
+  .rig-ring-inner {
+    transform-origin: 160px 140px;
+    transition: stroke 0.4s ease;
+  }
+
+  .gate-right.awake .rig-ring-inner {
+    stroke: rgba(255, 255, 255, 0.38);
+    animation: ringRotateCCW 2.2s linear infinite;
+  }
+
+  @keyframes ringRotateCW {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes ringRotateCCW {
+    to { transform: rotate(-360deg); }
+  }
+
+  /* Bank-safe combination spin: starts slow, reverses slightly, then spins fast */
+  .rig-arm-group {
+    transform-origin: 160px 140px;
+    transform: rotate(-16deg);
+  }
+
+  @keyframes safeDialSpin {
+    0% {
+      transform: rotate(-16deg);
+    }
+    26% {
+      transform: rotate(38deg);
+    }
+    40% {
+      transform: rotate(14deg);
+    }
+    64% {
+      transform: rotate(240deg);
+    }
+    86% {
+      transform: rotate(740deg);
+    }
+    100% {
+      transform: rotate(1080deg);
+    }
+  }
+
+  .gate-right.awake .rig-arm-group {
+    animation: safeDialSpin 1.45s cubic-bezier(0.55, 0.05, 0.85, 0.25) forwards;
+  }
+
+  .gate-right.locked .rig-arm-group {
+    animation: none;
+    transform: rotate(0deg);
+    transition: transform 0.28s cubic-bezier(0.18, 1.35, 0.4, 1);
+  }
+
+  .rig-jaw-top {
+    transform-origin: 232px 130px;
+    transform: rotate(-16deg);
+    transition: transform 0.3s ease;
+  }
+
+  .rig-jaw-bot {
+    transform-origin: 232px 150px;
+    transform: rotate(16deg);
+    transition: transform 0.3s ease;
+  }
+
+  .gate-right.locked .rig-jaw-top {
+    transform: rotate(-3deg);
+  }
+
+  .gate-right.locked .rig-jaw-bot {
+    transform: rotate(3deg);
+  }
+
+  .rig-cube {
+    transition: stroke 0.3s ease, fill 0.3s ease;
+  }
+
+  .gate-right.locked .rig-cube {
+    stroke: #22C55E;
+    fill: rgba(34, 197, 94, 0.16);
+  }
+
+  .rig-task-feed {
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .rig-task-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #71717A;
+    transition: color 0.2s ease;
+  }
+
+  .rig-task-item.running {
+    color: #F97316;
+  }
+
+  .rig-task-item.done {
+    color: #E4E4E7;
+  }
+
+  .rig-task-item.done strong {
+    color: #22C55E;
+  }
+
+  /* =========================================================
+     MAIN CONSOLE WORKSPACE (DARK SOUND-EQUALIZER INSPIRED)
+     ========================================================= */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  header {
+    padding: 2rem 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.25rem;
+  }
+
+  .brand h1 {
+    font-family: var(--font-display);
+    font-size: 2.35rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  /* Live Sound Equalizer Spectrum Bars in Brand Header */
+  .eq-brand-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 22px;
+    padding-bottom: 2px;
+  }
+
+  .eq-brand-bars span {
+    width: 3.5px;
+    background: var(--accent);
+    border-radius: 1px;
+    animation: eqPulse 1.1s ease-in-out infinite alternate;
+    box-shadow: 0 0 8px rgba(232, 97, 60, 0.55);
+  }
+
+  .eq-brand-bars span:nth-child(1) { height: 35%; animation-delay: 0.0s; }
+  .eq-brand-bars span:nth-child(2) { height: 85%; animation-delay: 0.2s; }
+  .eq-brand-bars span:nth-child(3) { height: 55%; animation-delay: 0.4s; }
+  .eq-brand-bars span:nth-child(4) { height: 100%; animation-delay: 0.15s; }
+  .eq-brand-bars span:nth-child(5) { height: 45%; animation-delay: 0.35s; }
+
+  @keyframes eqPulse {
+    0% { transform: scaleY(0.35); opacity: 0.7; }
+    100% { transform: scaleY(1); opacity: 1; }
+  }
+
+  .brand p.tagline {
+    margin-top: 0.35rem;
+    font-size: 0.98rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.65rem;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-chip {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.35rem 0.7rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface-elevated);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(232, 97, 60, 0.2);
+  }
+
+  .pipeline-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    background: var(--surface);
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .pipeline-strip span.step {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .pipeline-strip span.step.final {
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(232, 97, 60, 0.4);
+  }
+
+  .pipeline-strip span.arrow {
+    color: var(--text-muted);
+  }
+
+  .standalone-notice {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.55rem 0.9rem;
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  /* Interactive 4-Step Equalizer Band Selector */
+  .how-strip {
+    margin-top: 1.75rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.15rem 1.35rem;
+  }
+
+  .how-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.65rem;
+  }
+
+  @media (max-width: 760px) {
+    .how-steps {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .how-step-btn {
+    text-align: left;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 0.7rem 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .how-step-btn:hover {
+    border-color: #3F4659;
+  }
+
+  .how-step-btn.active {
+    background: #1C202B;
+    color: #FFFFFF;
+    border-color: var(--accent);
+    box-shadow: inset 0 -3px 0 var(--accent), 0 0 16px rgba(232, 97, 60, 0.15);
+  }
+
+  .how-step-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+
+  .how-step-btn.active .how-step-num {
+    color: var(--accent);
+  }
+
+  .how-step-title {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .how-detail {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  /* Input Section */
+  .input-section {
+    margin-top: 1.25rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+  }
+
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .mode-tab {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-weight: 500;
+  }
+
+  .mode-tab:hover {
+    border-color: #3F4659;
+    color: var(--text);
+  }
+
+  .mode-tab.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  .input-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .control-group {
+    flex: 1;
+    min-width: 240px;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+
+  select:focus, input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(232, 97, 60, 0.2);
+  }
+
+  .checkbox-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-wrap input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+  }
+
+  .btn-run {
+    background: var(--accent);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 0.75rem 1.75rem;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+    white-space: nowrap;
+    box-shadow: 0 0 18px rgba(232, 97, 60, 0.35);
+  }
+
+  .btn-run:hover:not(:disabled) {
+    background: var(--accent-hover);
+    box-shadow: 0 0 24px rgba(249, 115, 22, 0.5);
+  }
+
+  .btn-run:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Live Running View */
+  .live-section {
+    display: none;
+    margin-top: 2rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.75rem;
+  }
+
+  .live-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .live-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .pulse-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 1.2s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.85); }
+  }
+
+  .progress-pct {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent);
+  }
+
+  .stages-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stage-pill {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 0.45rem 0.3rem;
+    border-radius: 5px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    transition: all 0.2s ease;
+  }
+
+  .stage-pill.done {
+    background: #1D222E;
+    color: var(--text);
+    border-color: #363D52;
+  }
+
+  .stage-pill.active {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+    font-weight: 700;
+    box-shadow: 0 0 14px rgba(232, 97, 60, 0.45);
+  }
+
+  .live-grid-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .live-grid-wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Equalizer LED Channel Matrix (24 Variations) */
+  .tiles-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .tiles-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .variation-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.45rem;
+  }
+
+  .var-tile {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.25s ease;
+  }
+
+  .var-tile.grey {
+    background: var(--grey-tile);
+    border-color: #3E4559;
+    color: var(--text);
+  }
+
+  .var-tile.green {
+    background: var(--green);
+    border-color: #34D399;
+    color: #052E16;
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+  }
+
+  .var-tile.red {
+    background: var(--red);
+    border-color: #F87171;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+  }
+
+  .tiles-legend {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    max-height: 255px;
+    overflow-y: auto;
+  }
+
+  .log-status-line {
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 0.65rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .log-entry {
+    margin-bottom: 0.45rem;
+    line-height: 1.45;
+  }
+
+  .log-stage {
+    display: inline-block;
+    min-width: 74px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Unsupported Banner */
+  .unsupported-box {
+    display: none;
+    margin-top: 2rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.75rem;
+  }
+
+  .unsupported-box h2 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .unsupported-box p {
+    color: var(--text-muted);
+    font-size: 0.98rem;
+  }
+
+  /* Result Hero + Equalizer VU Meter */
+  .result-wrapper {
+    display: none;
+  }
+
+  .result-hero {
+    margin-top: 2rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+  }
+
+  .hero-top-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .badge.accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(232, 97, 60, 0.45);
+  }
+
+  .hero-main {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2.5rem;
+    align-items: center;
+  }
+
+  @media (max-width: 820px) {
+    .hero-main {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+
+  .robustness-metric {
+    padding-right: 2.25rem;
+    border-right: 1px solid var(--border);
+  }
+
+  @media (max-width: 820px) {
+    .robustness-metric {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding-right: 0;
+      padding-bottom: 1.25rem;
+    }
+  }
+
+  .metric-label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .metric-numbers {
+    font-family: var(--font-mono);
+    font-size: clamp(2.4rem, 4.5vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .metric-before {
+    color: var(--text-muted);
+  }
+
+  .metric-arrow {
+    color: var(--accent);
+    font-size: 2rem;
+  }
+
+  .metric-after {
+    color: var(--green);
+    text-shadow: 0 0 18px rgba(16, 185, 129, 0.35);
+  }
+
+  /* Segmented Sound-Equalizer Level Bars */
+  .eq-meter-stack {
+    margin-top: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .eq-meter-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-muted);
+  }
+
+  .eq-meter-tag {
+    width: 34px;
+    font-weight: 700;
+  }
+
+  .eq-segments {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 3px;
+    flex: 1;
+    max-width: 190px;
+  }
+
+  .eq-seg {
+    height: 7px;
+    border-radius: 1.5px;
+    background: #232734;
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .eq-seg.lit-base {
+    background: #F59E0B;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+  }
+
+  .eq-seg.lit-fix {
+    background: var(--green);
+    box-shadow: 0 0 7px rgba(16, 185, 129, 0.55);
+  }
+
+  .metric-sub {
+    margin-top: 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .hero-story {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 600px) {
+    .hero-story {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .story-block h3 {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .story-block p {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .story-block.fix p {
+    color: var(--accent);
+  }
+
+  .summary-sentence {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 1.02rem;
+    color: var(--text);
+  }
+
+  /* Side-by-Side Transfer Videos */
+  .transfer-section {
+    margin-top: 2.5rem;
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .section-head h2 {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .variation-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .variation-selector select {
+    width: auto;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8rem;
+    background: var(--surface-elevated);
+  }
+
+  .transfer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  @media (max-width: 900px) {
+    .transfer-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .video-card {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .video-card-header {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .video-card-title {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+  }
+
+  .status-tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .status-tag.fail {
+    background: var(--red-soft);
+    color: #F87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  .status-tag.pass {
+    background: var(--green-soft);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .video-frame {
+    position: relative;
+    background: #07080A;
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .video-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .video-placeholder {
+    padding: 1.5rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .video-card-body {
+    padding: 1rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .qualia-quote {
+    background: var(--bg);
+    border-left: 3px solid var(--accent);
+    padding: 0.65rem 0.85rem;
+    font-size: 0.86rem;
+    color: var(--text);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .qualia-meta {
+    margin-top: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .sim-caption {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  /* Expandable Details */
+  .details-section {
+    margin-top: 2.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  details {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  summary {
+    padding: 1rem 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: "+";
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    color: var(--accent);
+  }
+
+  details[open] summary::after {
+    content: "−";
+  }
+
+  details[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .details-content {
+    padding: 1.25rem;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    text-align: left;
+  }
+
+  th {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  .verdict-pill {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  .verdict-pill.useful {
+    background: var(--green-soft);
+    color: #34D399;
+  }
+
+  .verdict-pill.easy, .verdict-pill.hard {
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .verdict-pill.fixed {
+    background: var(--green-soft);
+    color: #34D399;
+  }
+
+  .verdict-pill.works {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .verdict-pill.unfixable {
+    background: var(--red-soft);
+    color: #F87171;
+  }
+
+  /* Downloads */
+  .downloads-section {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .btn-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.8rem 1.35rem;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    background: var(--surface-elevated);
+    color: var(--text);
+    transition: all 0.15s ease;
+  }
+
+  .btn-download:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-download.primary {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(232, 97, 60, 0.3);
+  }
+
+  .btn-download.primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #FFFFFF;
+  }
+
+  .btn-download.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  /* Footer: Honest Limits */
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  footer h3 {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    margin-bottom: 0.65rem;
+  }
+
+  footer ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0.5rem 2rem;
+  }
+
+  footer li {
+    position: relative;
+    padding-left: 1rem;
+  }
+
+  footer li::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+
+<!-- 0A. Pitch-Black Sony-Style Intro Splash -->
+<div class="intro-splash" id="introSplash">
+  <div class="intro-flare"></div>
+  <div class="intro-logo-wrap">
+    <svg class="intro-emblem" viewBox="0 0 64 64" fill="none">
+      <rect x="6" y="6" width="52" height="52" rx="10" stroke="#E8613C" stroke-width="2.5"/>
+      <path d="M20 44L32 18L44 44" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="32" cy="36" r="4" fill="#E8613C"/>
+    </svg>
+    <div class="intro-wordmark">F2S</div>
+    <div class="intro-tagline">Every robot failure becomes a tested fix</div>
+  </div>
+</div>
+
+<!-- 0B. Split-Screen API Key & Safe-Dial Vault Gate -->
+<div class="api-gate" id="apiGate">
+  <!-- Left Pane: Bright-White Blueprint Key Terminal -->
+  <div class="gate-left">
+    <form class="blueprint-card" id="keyForm" autocomplete="off">
+      <div class="blueprint-hud">
+        <span>SYS // ACCESS_GATE</span>
+        <span class="live-chip">[ENTER] TO ENGAGE</span>
+      </div>
+
+      <h2 class="blueprint-title">Initialize F2S</h2>
+      <p class="blueprint-sub">Enter your keys. Each one is tested with a real call before you continue.</p>
+
+      <div class="field-label-row">
+        <label class="field-label" for="primaryKeyInput">API Key</label>
+        <button type="button" class="btn-demo-token" id="demoTokenBtn">&#9889; Use keys saved on this computer</button>
+      </div>
+
+      <div class="key-input-wrap">
+        <input type="password" id="primaryKeyInput" placeholder="nvapi-… / sk-… / sk-ant-… / AIza…" autocomplete="off">
+        <button type="button" class="btn-toggle-eye" id="toggleEyeBtn">SHOW</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;">
+        <span class="field-label" style="font-size:0.68rem;color:#5C5B55;">Provider</span>
+        <select id="providerSelect" style="width:auto;padding:0.3rem 0.5rem;font-size:0.75rem;background:#FAFAFA;color:#141413;border:1.5px solid #141413;border-radius:4px;">
+          <option value="auto">auto-detect from key</option>
+          <option value="nvidia">NVIDIA</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="openrouter">OpenRouter</option>
+        </select>
+      </div>
+
+      <button type="button" class="qualia-toggle-btn" id="qualiaToggleBtn">+ Add Qualia / VLM key</button>
+
+      <div class="qualia-drawer" id="qualiaDrawer">
+        <label class="field-label" for="qualiaKeyInput" style="display:block;margin-bottom:0.4rem;">Qualia / VLM Key</label>
+        <div class="key-input-wrap">
+          <input type="password" id="qualiaKeyInput" placeholder="qla_..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="key-error" id="keyError">Enter your NVIDIA key, or click "Use keys saved on this computer".</div>
+
+      <button type="submit" class="btn-engage">
+        <span>Engage Rig &amp; Enter</span>
+        <span>&rarr;</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Right Pane: Mechanical Safe-Dial Rig -->
+  <div class="gate-right" id="gateRight">
+    <div class="rig-hud-top">
+      <div class="rig-status-pill">
+        <span class="rig-led"></span>
+        <span id="rigStatusLabel">STANDBY · AWAITING KEY</span>
+      </div>
+      <span id="rigPctLabel" style="font-weight:700;">0%</span>
+    </div>
+
+    <div class="rig-stage">
+      <svg class="rig-svg" viewBox="0 0 320 280" fill="none">
+        <!-- Concentric Safe Calibration Rings -->
+        <circle class="rig-ring-outer" cx="160" cy="140" r="108" stroke="rgba(255,255,255,0.14)" stroke-width="1.5" stroke-dasharray="10 6"/>
+        <circle class="rig-ring-inner" cx="160" cy="140" r="76" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="160" y1="20" x2="160" y2="34" stroke="#E8613C" stroke-width="2"/>
+        <line x1="160" y1="246" x2="160" y2="260" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+
+        <!-- Target Cube -->
+        <rect class="rig-cube" x="252" y="126" width="28" height="28" rx="4" stroke="#E8613C" stroke-width="2" fill="rgba(232,97,60,0.12)"/>
+
+        <!-- Rotating Arm & Gripper Mechanism -->
+        <g class="rig-arm-group">
+          <circle cx="160" cy="140" r="20" fill="#18181B" stroke="#E8613C" stroke-width="2.5"/>
+          <circle cx="160" cy="140" r="6" fill="#E8613C"/>
+          <rect x="160" y="133" width="72" height="14" rx="4" fill="#27272A" stroke="#71717A" stroke-width="1.5"/>
+          <circle cx="232" cy="140" r="8" fill="#18181B" stroke="#E4E4E7" stroke-width="2"/>
+          <!-- Gripper Jaws -->
+          <path class="rig-jaw-top" d="M232 130 L256 122 L262 128" stroke="#E4E4E7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="rig-jaw-bot" d="M232 150 L256 158 L262 152" stroke="#E4E4E7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="rig-task-feed" id="rigTaskFeed">
+      <div class="rig-task-item" id="rigTask1"><span>01 · API KEY (LLM)</span><strong id="rigTask1State">WAIT</strong></div>
+      <div class="rig-task-item" id="rigTask2"><span>02 · QUALIA / VLM KEY</span><strong id="rigTask2State">WAIT</strong></div>
+      <div class="rig-task-item" id="rigTask3"><span>03 · BACKEND + MUJOCO PHYSICS</span><strong id="rigTask3State">WAIT</strong></div>
+      <div class="rig-task-item" id="rigTask4"><span>04 · READY TO TEST FIXES</span><strong id="rigTask4State">WAIT</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONSOLE WORKSPACE -->
+<div class="container">
+  <!-- 1. Header -->
+  <header>
+    <div class="brand">
+      <h1>
+        <span class="eq-brand-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </span>
+        F2S
+      </h1>
+      <p class="tagline">Every robot failure becomes a tested fix.</p>
+    </div>
+    <div class="header-right">
+      <div class="header-actions">
+        <button class="btn-chip" id="replayIntroBtn">Replay Intro</button>
+        <button class="btn-chip" id="openGateBtn">API Keys</button>
+      </div>
+      <div class="pipeline-strip" aria-label="Pipeline overview">
+        <span class="step">Real failure</span>
+        <span class="arrow">&rarr;</span>
+        <span class="step">Qualia</span>
+        <span class="arrow">&rarr;</span>
+        <span class="step">LLM</span>
+        <span class="arrow">&rarr;</span>
+        <span class="step">Physics</span>
+        <span class="arrow">&rarr;</span>
+        <span class="step final">Verified fix</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="standaloneNotice" class="standalone-notice">
+    Standalone preview mode: backend API unreachable, displaying embedded sample run.
+  </div>
+
+  <!-- Interactive 4-Step Explainer -->
+  <section class="how-strip" aria-label="How F2S works">
+    <div class="how-steps" id="howSteps">
+      <button type="button" class="how-step-btn active" data-step="0">
+        <span class="how-step-num">01 // OBSERVE</span>
+        <span class="how-step-title">Qualia Spots Fail</span>
+      </button>
+      <button type="button" class="how-step-btn" data-step="1">
+        <span class="how-step-num">02 // DIAGNOSE</span>
+        <span class="how-step-title">LLM Names Cause</span>
+      </button>
+      <button type="button" class="how-step-btn" data-step="2">
+        <span class="how-step-num">03 // VETO</span>
+        <span class="how-step-title">Physics Rejects Fluff</span>
+      </button>
+      <button type="button" class="how-step-btn" data-step="3">
+        <span class="how-step-num">04 // PROVE</span>
+        <span class="how-step-title">24-World Sweep</span>
+      </button>
+    </div>
+    <div class="how-detail" id="howDetail">
+      Qualia watches the real robot video or LeRobot recording, flags PASS/FAIL with confidence, and pinpoints the exact frame where the grasp broke down.
+    </div>
+  </section>
+
+  <!-- 2. Input Section -->
+  <section class="input-section" aria-label="Run configuration">
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="saved" role="tab">Saved runs</button>
+      <button class="mode-tab" data-mode="clip" role="tab">Demo clip (DROID)</button>
+      <button class="mode-tab" data-mode="hf" role="tab">Real SO-101 recording</button>
+    </div>
+
+    <div class="input-controls">
+      <div class="control-group" id="controlSaved">
+        <select id="savedSelect" aria-label="Select a saved run"></select>
+      </div>
+
+      <div class="control-group" id="controlClip" style="display:none;">
+        <select id="clipSelect" aria-label="Select a demo clip"></select>
+      </div>
+
+      <div class="control-group" id="controlHf" style="display:none;">
+        <input type="text" id="hfInput" value="jackvial/so101_pickplace_recap_fail_1:0" placeholder="owner/dataset:episode" aria-label="Hugging Face LeRobot dataset episode">
+      </div>
+
+      <label class="checkbox-wrap" id="liveQualiaWrap" style="display:none;">
+        <input type="checkbox" id="liveQualiaCheck">
+        <span>Live Qualia inference</span>
+      </label>
+
+      <button class="btn-run" id="runBtn">Load run</button>
+    </div>
+  </section>
+
+  <!-- 3. Live Running View -->
+  <section class="live-section" id="liveSection" aria-live="polite">
+    <div class="live-header">
+      <div class="live-title">
+        <span class="pulse-dot"></span>
+        <span>Testing failure &amp; candidate fixes in MuJoCo</span>
+      </div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </div>
+
+    <div class="stages-track" id="stagesTrack"></div>
+
+    <div class="live-grid-wrap">
+      <div class="tiles-box">
+        <div class="tiles-header">
+          <span>24 PHYSICS VARIATIONS</span>
+          <span id="tilesCounter">0 / 24</span>
+        </div>
+        <div class="variation-grid" id="variationGrid"></div>
+        <div class="tiles-legend">
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--red);"></span>Current skill failed</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--green);"></span>Fix held</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--grey-tile);"></span>Worked already</div>
+        </div>
+      </div>
+
+      <div class="log-box" id="logBox">
+        <div class="log-status-line" id="progressText">Initializing job...</div>
+        <div id="logEntries"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Unsupported Notice -->
+  <section class="unsupported-box" id="unsupportedBox">
+    <h2>Unsupported failure mode — simulation skipped</h2>
+    <p id="unsupportedReason"></p>
+  </section>
+
+  <!-- 4-7. Result View -->
+  <div class="result-wrapper" id="resultWrapper">
+    <section class="result-hero">
+      <div class="hero-top-meta">
+        <span class="badge" id="heroRobotBadge">SO-101 arm (MuJoCo Menagerie)</span>
+        <span class="badge accent">The LLM proposes, physics decides.</span>
+      </div>
+
+      <div class="hero-main">
+        <div class="robustness-metric">
+          <div class="metric-label">Sim Robustness</div>
+          <div class="metric-numbers">
+            <span class="metric-before" id="metricBefore">83%</span>
+            <span class="metric-arrow">&rarr;</span>
+            <span class="metric-after" id="metricAfter">100%</span>
+          </div>
+          <div class="eq-meter-stack" aria-hidden="true">
+            <div class="eq-meter-row">
+              <span class="eq-meter-tag">BASE</span>
+              <div class="eq-segments" id="eqBaseSegments"></div>
+            </div>
+            <div class="eq-meter-row">
+              <span class="eq-meter-tag">FIX</span>
+              <div class="eq-segments" id="eqFixSegments"></div>
+            </div>
+          </div>
+          <div class="metric-sub" id="metricSub">4 of 4 failures rescued across 24 variations</div>
+        </div>
+
+        <div class="hero-story">
+          <div class="story-block">
+            <h3>What failed</h3>
+            <p id="failureLabel">Gripper missed or bumped the object</p>
+          </div>
+          <div class="story-block fix">
+            <h3>Best tested fix</h3>
+            <p id="fixLabel">Re-aim at where the camera sees the object</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="summary-sentence" id="summarySentence"></p>
+    </section>
+
+    <!-- 5. The Transfer (Side by Side and Big) -->
+    <section class="transfer-section">
+      <div class="section-head">
+        <h2>The transfer: real failure to verified sim fix</h2>
+        <div class="variation-selector" id="videoSelectorWrap" style="display:none;">
+          <label for="videoPairSelect">Sim variation:</label>
+          <select id="videoPairSelect"></select>
+        </div>
+      </div>
+
+      <div class="transfer-grid">
+        <div class="video-card">
+          <div class="video-card-header">
+            <span class="video-card-title">1. Real robot failure</span>
+            <span class="status-tag fail" id="qualiaVerdictTag">FAIL</span>
+          </div>
+          <div class="video-frame" id="realVideoFrame">
+            <video id="realVideo" controls muted playsinline></video>
+          </div>
+          <div class="video-card-body">
+            <div class="qualia-quote">
+              <div id="qualiaEvidence"></div>
+              <div class="qualia-meta" id="qualiaMeta"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="video-card">
+          <div class="video-card-header">
+            <span class="video-card-title">2. Sim: current skill fails</span>
+            <span class="status-tag fail">BASELINE</span>
+          </div>
+          <div class="video-frame" id="simBeforeFrame">
+            <video id="simBeforeVideo" controls muted playsinline></video>
+          </div>
+          <div class="video-card-body">
+            <div class="sim-caption" id="simBeforeCaption"></div>
+          </div>
+        </div>
+
+        <div class="video-card">
+          <div class="video-card-header">
+            <span class="video-card-title">3. Sim: fix works</span>
+            <span class="status-tag pass" id="simAfterTag">FIXED</span>
+          </div>
+          <div class="video-frame" id="simAfterFrame">
+            <video id="simAfterVideo" controls muted playsinline></video>
+          </div>
+          <div class="video-card-body">
+            <div class="sim-caption" id="simAfterCaption"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Expandable Details -->
+    <section class="details-section">
+      <details>
+        <summary>How the physics tests were designed</summary>
+        <div class="details-content">
+          <table>
+            <thead>
+              <tr>
+                <th>Test range proposal</th>
+                <th>Current skill holds</th>
+                <th>Physics verdict</th>
+                <th>Rationale</th>
+              </tr>
+            </thead>
+            <tbody id="designsTableBody"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>Which candidate fixes worked</summary>
+        <div class="details-content">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidate fix</th>
+                <th>Failures rescued</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="fixesTableBody"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>All 24 physics variations</summary>
+        <div class="details-content">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Scene parameters</th>
+                <th>Current skill</th>
+                <th>Outcome</th>
+                <th>Applied fix</th>
+              </tr>
+            </thead>
+            <tbody id="variationsTableBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- 7. Downloads -->
+    <section class="downloads-section">
+      <a class="btn-download" id="downloadReportBtn" href="#" download>
+        <span>&darr; Report (.md)</span>
+      </a>
+      <a class="btn-download primary" id="downloadPackBtn" href="#" download>
+        <span>&darr; Training data (LeRobot .zip)</span>
+      </a>
+    </section>
+  </div>
+
+  <!-- 8. Footer: Honest Limits -->
+  <footer>
+    <h3>Honest limits</h3>
+    <ul>
+      <li>Simulation only: a fix that holds in simulation still needs a test on the real robot.</li>
+      <li>One simulated arm (SO-101) and one object (a box). Failure types: slip/drop and missed grasp; others are refused ("unsupported").</li>
+      <li>Demo clips from the DROID dataset are a different robot; we test the same kind of failure on the SO-101.</li>
+      <li>Sim values (friction, grip strength) are not calibrated to a real robot. Qualia results for demo clips are cached.</li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+(function() {
+  // Embedded fallback data so index.html works standalone without a server
+  const MOCK_CLIPS = [
+    {
+      file: "real_fail_droid_ep3710_yellow_mug.mp4",
+      title: "yellow mug",
+      video_url: "/files/clips/real_fail_droid_ep3710_yellow_mug.mp4",
+      has_qualia: true
+    }
+  ];
+
+  const MOCK_RUNS = [
+    {
+      id: "so101-pickplace-recap-fail-1-ep0",
+      title: "Real SO-101 · missed the cube (live Qualia)",
+      status: "done",
+      failure_type: "missed_grasp",
+      baseline: 0.83,
+      with_fix: 1.0,
+      real_robot: true
+    }
+  ];
+
+  const MOCK_RUN_DETAIL = {
+    id: "so101-pickplace-recap-fail-1-ep0",
+    status: "done",
+    reason: null,
+    robot_label: "SO-101 arm (MuJoCo Menagerie)",
+    video_url: "/files/runs/so101-pickplace-recap-fail-1-ep0/failure.mp4",
+    real_robot: true,
+    diagnosis: {
+      verdict: "FAIL",
+      confidence: 0.98,
+      source: "qualia (live) + vision LLM",
+      failure_type: "missed_grasp",
+      failed_step: "grasp",
+      failure_timestamp_sec: null,
+      evidence: "The gripper rises empty after its first pickup attempt and returns empty after retrying, leaving the cube at its starting position and the X marker empty.",
+      root_cause: "the gripper jaws passed beside the cube without closing on it"
+    },
+    failure_label: "Gripper missed or bumped the object",
+    fix_label: "re-aim at where the camera sees the object",
+    designs: [
+      {
+        knobs_text: "sideways offset -0.8–0.8 cm · forward/back offset -2–2 cm · weight 0.05–1 kg",
+        field_setup_holds: 1.0,
+        verdict: "too easy",
+        chosen: false,
+        rationale: "Current skill succeeded in 100% of sampled positions; range is too narrow to reproduce the grasp offset failure."
+      },
+      {
+        knobs_text: "sideways offset -1.5–1.5 cm · forward/back offset -2–1 cm · weight 0.05–1 kg",
+        field_setup_holds: 0.83,
+        verdict: "useful",
+        chosen: true,
+        rationale: "Reproduces the lateral miss boundary cleanly (83% baseline success) while keeping the object inside reachable workspace."
+      }
+    ],
+    summary: {
+      scenarios: 24,
+      success_rate_baseline: 0.83,
+      success_rate_with_fix: 1.0,
+      recovered: 4,
+      not_fixable: 0,
+      baseline_failure_modes: { dropped: 4 },
+      recommended_fix: { text: "aim at where the camera sees the object", rescued: 4, of: 4 },
+      fix_scores: [
+        { text: "aim at where the camera sees the object", rescued: 4, of: 4 },
+        { text: "grip harder (+35% closing force)", rescued: 1, of: 4 }
+      ],
+      pack_episodes: 24,
+      seconds: 101.8
+    },
+    summary_sentence: "The robot (real SO-101 recording) failed: gripper missed the object. We rebuilt the situation in 24 physics variations on the simulated SO-101 arm and verified that re-aiming at where the camera sees the object raises robustness from 83% to 100%.",
+    variations: Array.from({ length: 24 }, (_, idx) => {
+      const failedIndices = [2, 8, 14, 21];
+      const isFailed = failedIndices.includes(idx);
+      const offset = (((idx % 7) - 3) * 0.45).toFixed(1);
+      const weight = (0.1 + (idx % 5) * 0.2).toFixed(2);
+      return {
+        knobs_text: `sideways offset ${offset} cm · weight ${weight} kg`,
+        baseline_outcome: isFailed ? "missed" : "held",
+        result: isFailed ? "fixed" : "works_already",
+        fix_text: isFailed ? "aim at where the camera sees the object" : "—"
+      };
+    }),
+    videos: [
+      {
+        before_url: "/files/runs/so101-pickplace-recap-fail-1-ep0/videos/w03_before.mp4",
+        after_url: "/files/runs/so101-pickplace-recap-fail-1-ep0/videos/w03_after.mp4",
+        label: "sideways offset 1.2 cm · weight 0.4 kg"
+      }
+    ],
+    report_url: "/api/runs/so101-pickplace-recap-fail-1-ep0/report.md",
+    pack_url: "/files/runs/so101-pickplace-recap-fail-1-ep0/experience_pack.zip"
+  };
+
+  const HOW_EXPLANATIONS = [
+    "Qualia watches the real robot video or LeRobot recording, flags PASS/FAIL with confidence, and pinpoints the exact frame where the grasp broke down.",
+    "A Vision LLM inspects the failure moment and classifies the physical root cause into missed grasp or slip/drop (refusing unsupported cases).",
+    "Physics first probes where the current skill breaks. When the LLM proposes test ranges, MuJoCo vetoes ranges that are 'too easy' or 'too hard' until it finds a realistic boundary.",
+    "MuJoCo runs 24 randomized physics variations comparing the robot's current skill against candidate fixes, exporting verified episodes in LeRobot format."
+  ];
+
+  const PIPELINE_STAGES = ["source", "qualia", "diagnose", "plan", "measure", "design", "physics", "check", "render", "done"];
+
+  let state = {
+    mode: "saved",
+    clips: [],
+    runs: [],
+    currentRun: null,
+    pollTimer: null,
+    offline: false,
+    apiKey: sessionStorage.getItem("f2s_api_key") || "",
+    qualiaKey: sessionStorage.getItem("f2s_qualia_key") || "",
+    provider: sessionStorage.getItem("f2s_provider") || "auto",
+    useLocal: false
+  };
+
+  // Intro & Gate DOM Elements
+  const introSplash = document.getElementById("introSplash");
+  const apiGate = document.getElementById("apiGate");
+  const gateRight = document.getElementById("gateRight");
+  const keyForm = document.getElementById("keyForm");
+  const primaryKeyInput = document.getElementById("primaryKeyInput");
+  const qualiaKeyInput = document.getElementById("qualiaKeyInput");
+  const demoTokenBtn = document.getElementById("demoTokenBtn");
+  const toggleEyeBtn = document.getElementById("toggleEyeBtn");
+  const qualiaToggleBtn = document.getElementById("qualiaToggleBtn");
+  const qualiaDrawer = document.getElementById("qualiaDrawer");
+  const keyError = document.getElementById("keyError");
+  const rigStatusLabel = document.getElementById("rigStatusLabel");
+  const rigPctLabel = document.getElementById("rigPctLabel");
+
+  // Intro Splash Sequence
+  function playIntroSequence() {
+    introSplash.classList.remove("hidden");
+    // Restart CSS animations cleanly
+    const clone = introSplash.cloneNode(true);
+    introSplash.parentNode.replaceChild(clone, introSplash);
+    setTimeout(() => {
+      clone.classList.add("hidden");
+    }, 2350);
+  }
+
+  setTimeout(() => {
+    introSplash.classList.add("hidden");
+  }, 2350);
+
+  document.getElementById("replayIntroBtn").addEventListener("click", () => {
+    const splash = document.getElementById("introSplash");
+    splash.classList.remove("hidden");
+    const flare = splash.querySelector(".intro-flare");
+    const emblem = splash.querySelector(".intro-emblem");
+    const wordmark = splash.querySelector(".intro-wordmark");
+    const tagline = splash.querySelector(".intro-tagline");
+    [flare, emblem, wordmark, tagline].forEach(el => {
+      if (!el) return;
+      el.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "";
+    });
+    setTimeout(() => splash.classList.add("hidden"), 2350);
+  });
+
+  // Restore saved keys if present
+  if (state.apiKey) primaryKeyInput.value = state.apiKey;
+  if (state.qualiaKey) {
+    qualiaKeyInput.value = state.qualiaKey;
+    qualiaDrawer.classList.add("open");
+  }
+
+  // "Use keys saved on this computer": the backend tests the keys from its local .env (they never reach the browser)
+  demoTokenBtn.addEventListener("click", () => {
+    state.useLocal = true;
+    primaryKeyInput.value = "";
+    qualiaKeyInput.value = "";
+    keyError.style.display = "none";
+    keyForm.requestSubmit();
+  });
+  primaryKeyInput.addEventListener("input", () => { state.useLocal = false; });
+
+  toggleEyeBtn.addEventListener("click", () => {
+    const isPass = primaryKeyInput.type === "password";
+    primaryKeyInput.type = isPass ? "text" : "password";
+    toggleEyeBtn.textContent = isPass ? "HIDE" : "SHOW";
+  });
+
+  qualiaToggleBtn.addEventListener("click", () => {
+    const isOpen = qualiaDrawer.classList.toggle("open");
+    qualiaToggleBtn.textContent = isOpen ? "− Hide Qualia / VLM key" : "+ Add Qualia / VLM key";
+    if (isOpen) qualiaKeyInput.focus();
+  });
+
+  document.getElementById("openGateBtn").addEventListener("click", () => {
+    resetRigState();
+    apiGate.classList.remove("hidden", "unlocking");
+    primaryKeyInput.focus();
+  });
+
+  function setRigTaskState(index, status, badgeText) {
+    const item = document.getElementById(`rigTask${index + 1}`);
+    const badge = document.getElementById(`rigTask${index + 1}State`);
+    if (!item || !badge) return;
+    item.classList.remove("running", "done");
+    if (status) item.classList.add(status);
+    badge.textContent = badgeText;
+  }
+
+  function resetRigState() {
+    gateRight.classList.remove("awake", "locked");
+    rigStatusLabel.textContent = "STANDBY · AWAITING KEY";
+    rigPctLabel.textContent = "0%";
+    rigPctLabel.style.color = "";
+    for (let i = 0; i < 4; i++) {
+      setRigTaskState(i, "", "WAIT");
+    }
+  }
+
+  // Handle Enter / Submit: every key is tested with a REAL call on the backend; the gate only opens if they work.
+  let checking = false;
+  keyForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (checking) return;
+    const keyVal = primaryKeyInput.value.trim();
+    const qVal = qualiaKeyInput.value.trim();
+    if (!keyVal && !state.useLocal) {
+      keyError.textContent = 'Enter your NVIDIA key, or click "Use keys saved on this computer".';
+      keyError.style.display = "block";
+      primaryKeyInput.focus();
+      return;
+    }
+    checking = true;
+    keyError.style.display = "none";
+
+    // the dial spins while the real checks run
+    gateRight.classList.remove("locked");
+    void gateRight.offsetWidth;
+    gateRight.classList.add("awake");
+    rigStatusLabel.textContent = "TESTING KEYS (REAL CALLS)...";
+    rigPctLabel.textContent = "…";
+    rigPctLabel.style.color = "";
+    const providerVal = document.getElementById("providerSelect").value;
+    setRigTaskState(0, "running", "CALLING PROVIDER...");
+    setRigTaskState(1, "running", (qVal || state.useLocal) ? "CALLING QUALIA..." : "—");
+    setRigTaskState(2, "running", "CONNECTING...");
+    setRigTaskState(3, "", "WAIT");
+
+    let res;
+    try {
+      const r = await fetch("/api/check-keys", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.useLocal ? { use_local: true } : { llm_key: keyVal, qualia_key: qVal, provider: providerVal })
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      res = await r.json();
+    } catch (err) {
+      gateRight.classList.remove("awake");
+      rigStatusLabel.textContent = "BACKEND NOT REACHABLE";
+      setRigTaskState(0, "", "—"); setRigTaskState(1, "", "—"); setRigTaskState(2, "", "OFFLINE");
+      keyError.textContent = "Cannot reach the F2S backend. Start it with:  python api.py  (then reload this page).";
+      keyError.style.display = "block";
+      checking = false;
+      return;
+    }
+
+    setRigTaskState(2, "done", "ONLINE");
+    setRigTaskState(0, res.llm.ok ? "done" : "",
+      res.llm.ok ? `OK · ${(res.llm.provider || "").toUpperCase()} · ${res.llm.ms} ms` : "FAILED");
+    if (res.qualia.skipped) setRigTaskState(1, "done", "SKIPPED (CACHED DEMO)");
+    else setRigTaskState(1, res.qualia.ok ? "done" : "", res.qualia.ok ? `OK · ${res.qualia.ms} ms` : "FAILED");
+
+    if (!res.ok) {
+      gateRight.classList.remove("awake");
+      rigStatusLabel.textContent = "KEY CHECK FAILED";
+      rigPctLabel.textContent = "✕";
+      rigPctLabel.style.color = "#EF4444";
+      const why = [];
+      if (!res.llm.ok) why.push(`API key: ${res.llm.error}`);
+      if (res.qualia.ok === false) why.push(`Qualia: ${res.qualia.error}`);
+      keyError.textContent = why.join("  ·  ");
+      keyError.style.display = "block";
+      state.useLocal = false;
+      checking = false;
+      return;
+    }
+
+    // keys work: remember them for this browser tab only (sent with each run, never stored on the server)
+    state.apiKey = state.useLocal ? "" : keyVal;
+    state.qualiaKey = state.useLocal ? "" : qVal;
+    state.provider = state.useLocal ? "auto" : providerVal;
+    sessionStorage.setItem("f2s_api_key", state.apiKey);
+    sessionStorage.setItem("f2s_qualia_key", state.qualiaKey);
+    sessionStorage.setItem("f2s_provider", state.provider);
+    setRigTaskState(3, "done", "ARMED");
+    gateRight.classList.add("locked");
+    rigStatusLabel.textContent = res.used_local_keys ? "LOCAL KEYS VERIFIED · READY" : "KEYS VERIFIED · READY";
+    rigPctLabel.textContent = "100%";
+    rigPctLabel.style.color = "#22C55E";
+    setTimeout(() => apiGate.classList.add("unlocking"), 700);
+    setTimeout(() => { apiGate.classList.add("hidden"); checking = false; }, 1500);
+  });
+
+  // Interactive 4-Step Explainer
+  const howDetail = document.getElementById("howDetail");
+  document.querySelectorAll(".how-step-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".how-step-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const idx = parseInt(btn.dataset.step, 10);
+      howDetail.textContent = HOW_EXPLANATIONS[idx] || "";
+    });
+  });
+
+  // Workspace DOM Elements
+  const tabs = document.querySelectorAll(".mode-tab");
+  const controlSaved = document.getElementById("controlSaved");
+  const controlClip = document.getElementById("controlClip");
+  const controlHf = document.getElementById("controlHf");
+  const liveQualiaWrap = document.getElementById("liveQualiaWrap");
+  const savedSelect = document.getElementById("savedSelect");
+  const clipSelect = document.getElementById("clipSelect");
+  const hfInput = document.getElementById("hfInput");
+  const liveQualiaCheck = document.getElementById("liveQualiaCheck");
+  const runBtn = document.getElementById("runBtn");
+
+  const liveSection = document.getElementById("liveSection");
+  const stagesTrack = document.getElementById("stagesTrack");
+  const variationGrid = document.getElementById("variationGrid");
+  const tilesCounter = document.getElementById("tilesCounter");
+  const progressPct = document.getElementById("progressPct");
+  const progressText = document.getElementById("progressText");
+  const logEntries = document.getElementById("logEntries");
+
+  const unsupportedBox = document.getElementById("unsupportedBox");
+  const unsupportedReason = document.getElementById("unsupportedReason");
+  const resultWrapper = document.getElementById("resultWrapper");
+
+  function initLiveGrid() {
+    stagesTrack.innerHTML = PIPELINE_STAGES.map(s =>
+      `<div class="stage-pill" data-stage="${s}">${s}</div>`
+    ).join("");
+
+    variationGrid.innerHTML = Array.from({ length: 24 }, (_, i) =>
+      `<div class="var-tile" id="tile-${i + 1}">${i + 1}</div>`
+    ).join("");
+    tilesCounter.textContent = "0 / 24";
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      state.mode = tab.dataset.mode;
+
+      controlSaved.style.display = state.mode === "saved" ? "block" : "none";
+      controlClip.style.display = state.mode === "clip" ? "block" : "none";
+      controlHf.style.display = state.mode === "hf" ? "block" : "none";
+      liveQualiaWrap.style.display = state.mode === "hf" ? "flex" : "none";
+      runBtn.textContent = state.mode === "saved" ? "Load run" : "Run";
+    });
+  });
+
+  async function apiFetch(url, options = {}) {
+    const headers = Object.assign({}, options.headers || {});
+    if (state.apiKey) headers["X-API-Key"] = state.apiKey;
+    if (state.qualiaKey) headers["X-Qualia-Key"] = state.qualiaKey;
+    if (state.apiKey && state.provider) headers["X-LLM-Provider"] = state.provider;
+    const res = await fetch(url, Object.assign({}, options, { headers }));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  async function bootstrap() {
+    initLiveGrid();
+    try {
+      const [clips, runs] = await Promise.all([
+        apiFetch("/api/clips"),
+        apiFetch("/api/runs")
+      ]);
+      state.clips = clips;
+      state.runs = runs;
+    } catch (err) {
+      state.offline = true;
+      state.clips = MOCK_CLIPS;
+      state.runs = MOCK_RUNS;
+      document.getElementById("standaloneNotice").style.display = "block";
+    }
+
+    populateSelects();
+
+    if (state.runs.length > 0) {
+      await loadRun(state.runs[0].id);
+    }
+  }
+
+  function populateSelects() {
+    savedSelect.innerHTML = state.runs.map(r => {
+      const pct = r.status === "done"
+        ? ` (${Math.round(r.baseline * 100)}% -> ${Math.round(r.with_fix * 100)}%)`
+        : ` [${r.status}]`;
+      return `<option value="${r.id}">${escapeHtml(r.title)}${pct}</option>`;
+    }).join("");
+
+    clipSelect.innerHTML = state.clips.map(c =>
+      `<option value="${escapeHtml(c.file)}">${escapeHtml(c.title)} (${escapeHtml(c.file)})</option>`
+    ).join("");
+  }
+
+  runBtn.addEventListener("click", async () => {
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+
+    if (state.mode === "saved") {
+      const runId = savedSelect.value;
+      if (runId) await loadRun(runId);
+      return;
+    }
+
+    const payload = state.mode === "clip"
+      ? { clip: clipSelect.value }
+      : { hf: hfInput.value.trim(), live_qualia: liveQualiaCheck.checked };
+
+    if (state.offline) {
+      simulateOfflineJob();
+      return;
+    }
+
+    try {
+      runBtn.disabled = true;
+      unsupportedBox.style.display = "none";
+      resultWrapper.style.display = "none";
+      liveSection.style.display = "block";
+      initLiveGrid();
+      progressPct.textContent = "0%";
+      progressText.textContent = "Submitting job...";
+      logEntries.innerHTML = "";
+
+      const { job_id } = await apiFetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      pollJob(job_id);
+    } catch (err) {
+      runBtn.disabled = false;
+      progressText.textContent = `Error starting run: ${err.message}`;
+    }
+  });
+
+  function pollJob(jobId) {
+    const tick = async () => {
+      try {
+        const job = await apiFetch(`/api/jobs/${jobId}`);
+        renderJobProgress(job);
+
+        if (job.status === "done") {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          runBtn.disabled = false;
+          liveSection.style.display = "none";
+          if (job.run_id) {
+            await refreshRunsList(job.run_id);
+            await loadRun(job.run_id);
+          }
+        } else if (job.status === "error") {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          runBtn.disabled = false;
+          progressText.textContent = `Job failed: ${job.progress_text || "Unknown error"}`;
+        }
+      } catch (err) {}
+    };
+
+    tick();
+    state.pollTimer = setInterval(tick, 1000);
+  }
+
+  function simulateOfflineJob() {
+    runBtn.disabled = true;
+    unsupportedBox.style.display = "none";
+    resultWrapper.style.display = "none";
+    liveSection.style.display = "block";
+    initLiveGrid();
+
+    let step = 0;
+    const totalSteps = 28;
+    const mockLogs = [
+      { stage: "source", msg: "Loaded episode frames and joint telemetry" },
+      { stage: "qualia", msg: "Verdict: FAIL (confidence 0.98) — gripper rises empty" },
+      { stage: "diagnose", msg: "missed_grasp: gripper jaws passed beside the object (by qualia + vision LLM)" },
+      { stage: "design", msg: "test design 1: sideways offset -0.8–0.8 cm → current skill works in 100% → too easy" },
+      { stage: "design", msg: "test design 2: sideways offset -1.5–1.5 cm → current skill works in 83% → useful" }
+    ];
+
+    state.pollTimer = setInterval(() => {
+      step++;
+      if (step <= 4) {
+        renderJobProgress({
+          status: "running",
+          progress: step / totalSteps,
+          progress_text: mockLogs[step - 1].msg,
+          log: mockLogs.slice(0, step)
+        });
+      } else if (step <= 28) {
+        const varIdx = step - 4;
+        const failed = [3, 9, 15, 22].includes(varIdx);
+        const msg = failed
+          ? `variation ${varIdx}/24: current skill missed → fix held`
+          : `variation ${varIdx}/24: current skill held`;
+        mockLogs.push({ stage: "physics", msg });
+        renderJobProgress({
+          status: "running",
+          progress: step / totalSteps,
+          progress_text: msg,
+          log: mockLogs
+        });
+      } else {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        runBtn.disabled = false;
+        liveSection.style.display = "none";
+        renderRun(MOCK_RUN_DETAIL);
+      }
+    }, 180);
+  }
+
+  function renderJobProgress(job) {
+    const pct = Math.min(100, Math.max(0, Math.round((job.progress || 0) * 100)));
+    progressPct.textContent = `${pct}%`;
+    if (job.progress_text) {
+      progressText.textContent = job.progress_text;
+    }
+
+    const logs = job.log || [];
+    logEntries.innerHTML = logs.slice().reverse().map(entry =>
+      `<div class="log-entry"><span class="log-stage">[${escapeHtml(entry.stage)}]</span>${escapeHtml(entry.msg)}</div>`
+    ).join("");
+
+    const lastStage = logs.length > 0 ? logs[logs.length - 1].stage : "source";
+    const activeIdx = PIPELINE_STAGES.indexOf(lastStage);
+    document.querySelectorAll(".stage-pill").forEach((pill, idx) => {
+      pill.classList.remove("active", "done");
+      if (lastStage === "stop" && idx === activeIdx) {
+        pill.classList.add("active");
+      } else if (idx < activeIdx) {
+        pill.classList.add("done");
+      } else if (idx === activeIdx) {
+        pill.classList.add("active");
+      }
+    });
+
+    const allMsgs = logs.filter(l => l.stage === "physics").map(l => l.msg);
+    if (job.progress_text) allMsgs.push(job.progress_text);
+
+    allMsgs.forEach(msg => {
+      const match = msg.match(/variation\s+(\d+)\s*\/\s*24:\s*current skill\s+([a-zA-Z_]+)(?:\s*(?:→|->)\s*(.+))?/i);
+      if (match) {
+        const idx = parseInt(match[1], 10);
+        const outcome = match[2].toLowerCase();
+        const fixPart = (match[3] || "").toLowerCase();
+        const tile = document.getElementById(`tile-${idx}`);
+        if (tile) {
+          tile.classList.remove("grey", "green", "red");
+          if (outcome === "held") {
+            tile.classList.add("grey");
+          } else if (fixPart.includes("held") || fixPart.includes("fixed")) {
+            tile.classList.add("green");
+          } else {
+            tile.classList.add("red");
+          }
+        }
+      }
+    });
+
+    const filledCount = document.querySelectorAll(".var-tile.grey, .var-tile.green, .var-tile.red").length;
+    tilesCounter.textContent = `${filledCount} / 24`;
+  }
+
+  async function refreshRunsList(selectId) {
+    try {
+      state.runs = await apiFetch("/api/runs");
+      populateSelects();
+      if (selectId) savedSelect.value = selectId;
+    } catch (_) {}
+  }
+
+  async function loadRun(runId) {
+    let data;
+    if (state.offline) {
+      data = MOCK_RUN_DETAIL;
+    } else {
+      try {
+        data = await apiFetch(`/api/runs/${encodeURIComponent(runId)}`);
+      } catch (err) {
+        data = MOCK_RUN_DETAIL;
+      }
+    }
+    state.currentRun = data;
+    renderRun(data);
+  }
+
+  function renderRun(run) {
+    liveSection.style.display = "none";
+
+    if (run.status === "unsupported") {
+      resultWrapper.style.display = "none";
+      unsupportedBox.style.display = "block";
+      unsupportedReason.textContent = run.reason || "This failure type is outside the supported simulation scope (slip/drop and missed grasp only).";
+      return;
+    }
+
+    unsupportedBox.style.display = "none";
+    resultWrapper.style.display = "block";
+
+    document.getElementById("heroRobotBadge").textContent = run.robot_label || "SO-101 arm (MuJoCo Menagerie)";
+    const summary = run.summary || {};
+    const basePct = Math.round((summary.success_rate_baseline ?? 0) * 100);
+    const fixPct = Math.round((summary.success_rate_with_fix ?? 0) * 100);
+    document.getElementById("metricBefore").textContent = `${basePct}%`;
+    document.getElementById("metricAfter").textContent = `${fixPct}%`;
+
+    renderEqMeter("eqBaseSegments", basePct, "lit-base");
+    renderEqMeter("eqFixSegments", fixPct, "lit-fix");
+
+    const rescued = summary.recovered ?? 0;
+    const totalFails = rescued + (summary.not_fixable ?? 0);
+    const scenarios = summary.scenarios ?? 24;
+    document.getElementById("metricSub").textContent =
+      `${rescued} of ${totalFails} failures rescued across ${scenarios} variations`;
+
+    document.getElementById("failureLabel").textContent = run.failure_label || "Robot grasp failure";
+    document.getElementById("fixLabel").textContent = capitalizeFirst(run.fix_label || "No fix verified");
+    document.getElementById("summarySentence").textContent = run.summary_sentence || "";
+
+    const diag = run.diagnosis || {};
+    document.getElementById("qualiaVerdictTag").textContent = diag.verdict || "FAIL";
+    document.getElementById("qualiaEvidence").textContent = `"${diag.evidence || diag.root_cause || "Failure detected."}"`;
+    const confStr = diag.confidence != null ? `${Math.round(diag.confidence * 100)}% confidence` : "";
+    const srcStr = diag.source ? ` · ${diag.source}` : "";
+    document.getElementById("qualiaMeta").textContent = `${confStr}${srcStr}`;
+
+    setVideoSlot("realVideoFrame", "realVideo", run.video_url, "Real robot video unavailable in preview");
+
+    const videos = run.videos || [];
+    const selectorWrap = document.getElementById("videoSelectorWrap");
+    const pairSelect = document.getElementById("videoPairSelect");
+
+    if (videos.length > 1) {
+      selectorWrap.style.display = "flex";
+      pairSelect.innerHTML = videos.map((v, i) =>
+        `<option value="${i}">${escapeHtml(v.label || `Variation ${i + 1}`)}</option>`
+      ).join("");
+      pairSelect.onchange = () => renderSimPair(videos[parseInt(pairSelect.value, 10)]);
+    } else {
+      selectorWrap.style.display = "none";
+    }
+
+    if (videos.length > 0) {
+      renderSimPair(videos[0]);
+    } else {
+      renderSimPair(null);
+    }
+
+    renderDesignsTable(run.designs || []);
+    renderFixesTable(summary);
+    renderVariationsTable(run.variations || []);
+
+    const reportBtn = document.getElementById("downloadReportBtn");
+    const packBtn = document.getElementById("downloadPackBtn");
+
+    if (run.report_url) {
+      reportBtn.href = run.report_url;
+      reportBtn.classList.remove("disabled");
+    } else {
+      reportBtn.href = "#";
+      reportBtn.classList.add("disabled");
+    }
+
+    if (run.pack_url) {
+      packBtn.href = run.pack_url;
+      packBtn.classList.remove("disabled");
+      const epCount = summary.pack_episodes ? ` (${summary.pack_episodes} eps)` : "";
+      packBtn.querySelector("span").textContent = `↓ Training data (LeRobot${epCount})`;
+    } else {
+      packBtn.href = "#";
+      packBtn.classList.add("disabled");
+      packBtn.querySelector("span").textContent = "↓ Training data (unavailable)";
+    }
+  }
+
+  function renderSimPair(pair) {
+    const afterTag = document.getElementById("simAfterTag");
+    if (!pair) {
+      setVideoSlot("simBeforeFrame", "simBeforeVideo", null, "No simulation comparison video rendered");
+      setVideoSlot("simAfterFrame", "simAfterVideo", null, "No simulation comparison video rendered");
+      document.getElementById("simBeforeCaption").textContent = "";
+      document.getElementById("simAfterCaption").textContent = "";
+      return;
+    }
+
+    setVideoSlot("simBeforeFrame", "simBeforeVideo", pair.before_url, "Baseline sim video unavailable");
+    document.getElementById("simBeforeCaption").textContent = `Scenario: ${pair.label || "perturbed scene"}`;
+
+    if (pair.after_url) {
+      afterTag.textContent = "FIXED";
+      afterTag.className = "status-tag pass";
+      setVideoSlot("simAfterFrame", "simAfterVideo", pair.after_url, "Fix sim video unavailable");
+      document.getElementById("simAfterCaption").textContent = `Applied fix: ${state.currentRun?.fix_label || "recommended policy"}`;
+    } else {
+      afterTag.textContent = "UNFIXABLE";
+      afterTag.className = "status-tag fail";
+      setVideoSlot("simAfterFrame", "simAfterVideo", null, "Nothing could fix this variation in simulation.");
+      document.getElementById("simAfterCaption").textContent = "No candidate fix held under these scene parameters.";
+    }
+  }
+
+  function setVideoSlot(frameId, videoId, url, fallbackMsg) {
+    const frame = document.getElementById(frameId);
+    if (!url) {
+      frame.innerHTML = `<div class="video-placeholder">${escapeHtml(fallbackMsg)}</div>`;
+      return;
+    }
+    frame.innerHTML = `<video id="${videoId}" controls muted playsinline src="${escapeHtml(url)}"></video>`;
+    const vid = document.getElementById(videoId);
+    vid.onerror = () => {
+      frame.innerHTML = `<div class="video-placeholder">${escapeHtml(fallbackMsg)}<br><span style="font-size:0.72rem;opacity:0.7;">(${escapeHtml(url)})</span></div>`;
+    };
+  }
+
+  function renderDesignsTable(designs) {
+    const tbody = document.getElementById("designsTableBody");
+    if (!designs.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="mono">No design records available.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = designs.map(d => {
+      const holdsPct = `${Math.round((d.field_setup_holds ?? 0) * 100)}%`;
+      const vClass = d.chosen || d.verdict === "useful" ? "useful" : "easy";
+      const label = d.chosen ? `${d.verdict} (selected)` : d.verdict;
+      return `
+        <tr>
+          <td class="mono">${escapeHtml(d.knobs_text || "")}</td>
+          <td class="mono">${holdsPct}</td>
+          <td><span class="verdict-pill ${vClass}">${escapeHtml(label)}</span></td>
+          <td>${escapeHtml(d.rationale || "")}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderFixesTable(summary) {
+    const tbody = document.getElementById("fixesTableBody");
+    const scores = summary.fix_scores || [];
+    const bestText = summary.recommended_fix?.text;
+
+    if (!scores.length) {
+      tbody.innerHTML = `<tr><td colspan="3" class="mono">No candidate fix scores recorded.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = scores.map(f => {
+      const isBest = f.text === bestText;
+      return `
+        <tr>
+          <td>${escapeHtml(capitalizeFirst(f.text))}</td>
+          <td class="mono">${f.rescued} / ${f.of}</td>
+          <td><span class="verdict-pill ${isBest ? "useful" : "works"}">${isBest ? "Selected fix" : "Tested"}</span></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderVariationsTable(variations) {
+    const tbody = document.getElementById("variationsTableBody");
+    if (!variations.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="mono">No variation rows available.</td></tr>`;
+      return;
+    }
+
+    const resultMap = {
+      fixed: { label: "Fix held", cls: "fixed" },
+      works_already: { label: "Worked already", cls: "works" },
+      not_fixable: { label: "Not fixable", cls: "unfixable" },
+      skipped: { label: "Skipped", cls: "works" }
+    };
+
+    tbody.innerHTML = variations.map((v, i) => {
+      const meta = resultMap[v.result] || { label: v.result, cls: "works" };
+      return `
+        <tr>
+          <td class="mono">${i + 1}</td>
+          <td class="mono">${escapeHtml(v.knobs_text || "")}</td>
+          <td class="mono">${escapeHtml(v.baseline_outcome || "")}</td>
+          <td><span class="verdict-pill ${meta.cls}">${escapeHtml(meta.label)}</span></td>
+          <td>${escapeHtml(v.fix_text || "—")}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderEqMeter(containerId, pct, activeClass) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const totalSegs = 12;
+    const litCount = Math.round((pct / 100) * totalSegs);
+    container.innerHTML = Array.from({ length: totalSegs }, (_, idx) =>
+      `<span class="eq-seg ${idx < litCount ? activeClass : ""}"></span>`
+    ).join("");
+  }
+
+  function capitalizeFirst(str) {
+    if (!str) return "";
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  bootstrap();
+})();
+</script>
+</body>
+</html>
