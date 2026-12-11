@@ -1,0 +1,12 @@
+[
+  {
+    "episode_index": 0,
+    "verdict": "FAIL",
+    "confidence": 0.98,
+    "summary": "The gripper rises empty after its first pickup attempt and returns empty after retrying, leaving the cube at its starting position and the X marker empty.",
+    "time_seconds": 4.5,
+    "dataset_id": "771c61e4-0969-8a1b-8f60-4eb03304e398",
+    "task": "Pick up the orange cube and p...",
+    "credits": 5
+  }
+]

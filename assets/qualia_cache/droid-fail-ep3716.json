@@ -1,0 +1,14 @@
+{
+  "dataset": "droid-fail-ep3716",
+  "dataset_id": "e101ced4-521c-8044-84ff-2453cbd8b1e6",
+  "task": "Pick up the mug",
+  "episodes": [
+    {
+      "episode_index": 0,
+      "verdict": "FAIL",
+      "confidence": 0.98,
+      "summary": "The gripper reaches the mug but retracts empty, leaving the mug upright on the tabletop rather than holding it in the air.",
+      "time_seconds": 9.9
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+[
+  {
+    "file": "real_fail_droid_ep3710_yellow_mug.mp4",
+    "camera": "right_external",
+    "qualia_folder": "qualia_upload/droid_fail_ep3710",
+    "source": {
+      "dataset": "jnogga/droid_failure",
+      "episode_index": 3710,
+      "uuid": "CLVR+236539bc+2023-05-09-01h-49m-12s",
+      "lab": "CLVR",
+      "license": "CC-BY-4.0 (DROID, Khazatsky et al. 2024)"
+    },
+    "telemetry": {
+      "grasp_closed_s": 8.6,
+      "slip_s": 9.0,
+      "lift_before_slip_m": 0.043,
+      "gripper_width_while_holding": 0.58,
+      "note": "slip_s = gripper (still commanded closed) snaps shut past the object while the arm is lifted"
+    },
+    "failure_report": {
+      "episode_id": "droid_ep3710",
+      "task": "pick up the mug and lift it",
+      "status": "failed",
+      "failure_timestamp_sec": 9.0,
+      "failed_step": "lift",
+      "root_cause": "Yellow enamel mug grasped by its rim slipped out of the parallel gripper a few cm into the lift and dropped back onto the table; smooth, glossy rim.",
+      "source": "manual"
+    }
+  },
+  {
+    "file": "real_fail_droid_ep3716_green_mug.mp4",
+    "camera": "right_external",
+    "qualia_folder": "qualia_upload/droid_fail_ep3716",
+    "source": {
+      "dataset": "jnogga/droid_failure",
+      "episode_index": 3716,
+      "uuid": "CLVR+236539bc+2023-05-09-01h-21m-28s",
+      "lab": "CLVR",
+      "license": "CC-BY-4.0 (DROID, Khazatsky et al. 2024)"
+    },
+    "telemetry": {
+      "grasp_closed_s": 10.0,
+      "slip_s": 10.4,
+      "lift_before_slip_m": 0.041,
+      "gripper_width_while_holding": 0.59,
+      "note": "slip_s = gripper (still commanded closed) snaps shut past the object while the arm is lifted"
+    },
+    "failure_report": {
+      "episode_id": "droid_ep3716",
+      "task": "pick up the mug and lift it",
+      "status": "failed",
+      "failure_timestamp_sec": 10.4,
+      "failed_step": "lift",
+      "root_cause": "Green glazed mug grasped at the rim slipped out of the parallel gripper at the start of the lift and fell back onto the table; smooth, glossy surface.",
+      "source": "manual"
+    }
+  },
+  {
+    "file": "real_fail_droid_ep9607_spoon.mp4",
+    "camera": "right_external",
+    "qualia_folder": "qualia_upload/droid_fail_ep9607",
+    "source": {
+      "dataset": "jnogga/droid_failure",
+      "episode_index": 9607,
+      "uuid": "REAL+4f8ca688+2023-05-17-10h-31m-54s",
+      "lab": "REAL",
+      "license": "CC-BY-4.0 (DROID, Khazatsky et al. 2024)"
+    },
+    "telemetry": {
+      "grasp_closed_s": 10.13,
+      "slip_s": 12.73,
+      "lift_before_slip_m": 0.165,
+      "gripper_width_while_holding": 0.8,
+      "note": "slip_s = gripper (still commanded closed) snaps shut past the object while the arm is lifted"
+    },
+    "failure_report": {
+      "episode_id": "droid_ep9607",
+      "task": "pick up the spoon and lift it",
+      "status": "failed",
+      "failure_timestamp_sec": 12.7,
+      "failed_step": "lift",
+      "root_cause": "Metal spoon slipped out of the parallel gripper mid-lift and fell onto the tray; thin, smooth handle.",
+      "source": "manual"
+    }
+  },
+  {
+    "file": "real_fail_droid_ep60_hex_key.mp4",
+    "camera": "right_external",
+    "qualia_folder": "qualia_upload/droid_fail_ep60",
+    "source": {
+      "dataset": "jnogga/droid_failure",
+      "episode_index": 60,
+      "uuid": "AUTOLab+0d4edc83+2023-11-03-16h-27m-56s",
+      "lab": "AUTOLab",
+      "license": "CC-BY-4.0 (DROID, Khazatsky et al. 2024)"
+    },
+    "telemetry": {
+      "grasp_closed_s": 3.53,
+      "slip_s": 4.6,
+      "lift_before_slip_m": 0.149,
+      "gripper_width_while_holding": 0.78,
+      "note": "slip_s = gripper (still commanded closed) snaps shut past the object while the arm is lifted"
+    },
+    "failure_report": {
+      "episode_id": "droid_ep60",
+      "task": "pull the hex key out of the holder and lift it",
+      "status": "failed",
+      "failure_timestamp_sec": 4.6,
+      "failed_step": "lift",
+      "root_cause": "T-handle hex key slipped out of the parallel gripper right after being pulled from its holder and fell to the table; small, smooth contact area.",
+      "source": "manual"
+    }
+  },
+  {
+    "file": "real_fail_droid_ep6126_wooden_spoon.mp4",
+    "camera": "left_external",
+    "qualia_folder": "qualia_upload/droid_fail_ep6126",
+    "source": {
+      "dataset": "jnogga/droid_failure",
+      "episode_index": 6126,
+      "uuid": "IPRL+edf28ef3+2023-12-19-10h-47m-47s",
+      "lab": "IPRL",
+      "license": "CC-BY-4.0 (DROID, Khazatsky et al. 2024)"
+    },
+    "telemetry": {
+      "grasp_closed_s": 9.73,
+      "slip_s": 14.67,
+      "lift_before_slip_m": 0.192,
+      "gripper_width_while_holding": 0.85,
+      "note": "slip_s = gripper (still commanded closed) snaps shut past the object while the arm is lifted"
+    },
+    "failure_report": {
+      "episode_id": "droid_ep6126",
+      "task": "pull the wooden spoon out of the utensil cup and lift it",
+      "status": "failed",
+      "failure_timestamp_sec": 14.7,
+      "failed_step": "lift",
+      "root_cause": "Wooden spoon slipped out of the parallel gripper during the lift out of the utensil cup and fell onto the table; slender handle.",
+      "source": "manual"
+    }
+  },
+  {
+    "file": "real_fail_droid_ep1625_bowl.mp4",
+    "camera": "right_external",
+    "qualia_folder": "qualia_upload/droid_fail_ep1625",
+    "source": {
+      "dataset": "jnogga/droid_failure",
+      "episode_index": 1625,
+      "uuid": "AUTOLab+84bd5053+2023-07-14-15h-09m-00s",
+      "lab": "AUTOLab",
+      "license": "CC-BY-4.0 (DROID, Khazatsky et al. 2024)"
+    },
+    "telemetry": {
+      "grasp_closed_s": 3.67,
+      "slip_s": 5.47,
+      "lift_before_slip_m": 0.103,
+      "gripper_width_while_holding": 0.86,
+      "note": "slip_s = gripper (still commanded closed) snaps shut past the object while the arm is lifted"
+    },
+    "failure_report": {
+      "episode_id": "droid_ep1625",
+      "task": "pick up the black bowl and lift it",
+      "status": "failed",
+      "failure_timestamp_sec": 5.5,
+      "failed_step": "lift",
+      "root_cause": "Black bowl grasped by its rim slipped out of the parallel gripper during the lift and dropped back onto the table; smooth rim.",
+      "source": "manual"
+    }
+  }
+]

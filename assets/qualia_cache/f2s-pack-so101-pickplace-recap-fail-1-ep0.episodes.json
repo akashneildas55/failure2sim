@@ -1,0 +1,192 @@
+[
+  {
+    "episode_index": 0,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it there through the final frame without a visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 1,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it steadily through the end with no visible mishap.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 2,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it there through the final frame without a visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 3,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper lifts the green box clear of the floor and holds it there through the final frame, with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 4,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it raised through the end without a visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 5,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The robot grasps the green box, lifts it clear of the floor, and holds it there through the final frame with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 6,
+    "verdict": "PASS",
+    "confidence": 0.96,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it steadily through the final frame with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 7,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The robot grasps the green box, lifts it clear of the floor, and holds it through the end without any visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 8,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper lifts the green box from the floor and holds it above the floor through the final frame, with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 9,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper lifts the green box off the floor and holds it raised through the final frames, with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 10,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The robot grasps the green box from the floor, lifts it clear of the surface, and holds it there through the end with no visible mishap.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 11,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper lifts the green box off the floor and holds it raised through the final frame, with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 12,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper lifts the green box from the floor and holds it visibly clear of the surface through the final frame, with no apparent slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 13,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it steadily through the end without a visible mishap.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 14,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper closes around the green box, lifts it clear of the floor, and holds it there through the end without a visible drop or other mishap.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 15,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The gripper lifts the green box from the floor and holds it visibly above the surface through the end, with no apparent slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 16,
+    "verdict": "PASS",
+    "confidence": 0.98,
+    "summary": "The robot grasps the green box, lifts it clear of the floor, and holds it there through the end with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 17,
+    "verdict": "PASS",
+    "confidence": 0.96,
+    "summary": "The gripper lifts the green box off the surface and holds it clear through the end, with no visible mishap, though no reference runs were supplied for comparison.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  },
+  {
+    "episode_index": 18,
+    "verdict": "PASS",
+    "confidence": 0.96,
+    "summary": "The gripper lifts the green box from the floor and holds it clear of the surface through the final frame, with no visible slip or drop.",
+    "time_seconds": null,
+    "dataset_id": "43d4bdc5-38d4-873a-9298-531d4f934739",
+    "task": "Pick up the box and lift it",
+    "credits": 76
+  }
+]

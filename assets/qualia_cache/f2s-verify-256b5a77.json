@@ -1,0 +1,49 @@
+{
+  "dataset": "f2s-verify-256b5a77",
+  "dataset_id": "69376b33-60b4-8874-9b4b-6a2972390fb1",
+  "task": "Pick up the cup",
+  "episodes": [
+    {
+      "episode_index": 0,
+      "verdict": "FAIL",
+      "confidence": 0.98,
+      "summary": "The gripper rises without the cup, which remains upright on the table through the end.",
+      "time_seconds": 1.4
+    },
+    {
+      "episode_index": 1,
+      "verdict": "FAIL",
+      "confidence": 0.98,
+      "summary": "The gripper begins to rise without the cup, which remains upright on the table through the end instead of being held in the air.",
+      "time_seconds": 1.4
+    },
+    {
+      "episode_index": 2,
+      "verdict": "FAIL",
+      "confidence": 0.98,
+      "summary": "The gripper rises without the cup at about 00:01.4, and the cup remains upright on the table through the end.",
+      "time_seconds": 1.4
+    },
+    {
+      "episode_index": 3,
+      "verdict": "PASS",
+      "confidence": 0.98,
+      "summary": "The gripper closes around the upright cup, lifts it clear of the table, and holds it steadily through the final frame without a visible slip or drop.",
+      "time_seconds": null
+    },
+    {
+      "episode_index": 4,
+      "verdict": "PASS",
+      "confidence": 0.98,
+      "summary": "The gripper lifts the upright cup clear of the table and holds it steadily through the final frame, with no visible slip or drop.",
+      "time_seconds": null
+    },
+    {
+      "episode_index": 5,
+      "verdict": "PASS",
+      "confidence": 0.98,
+      "summary": "The gripper closes around the upright cup, lifts it clear of the table, and holds it steady through the final frame with no visible slip or drop.",
+      "time_seconds": null
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+[
+    {
+        "episode_index":  0,
+        "verdict":  "PASS",
+        "confidence":  0.96,
+        "summary":  "The gripper carries the blue cube from outside the tray and releases it near the tray's center, where it stays as the gripper withdraws; this supports placement rather than continued suspension as the likely goal.",
+        "time_seconds":  null,
+        "dataset_id":  "e5789e06-6349-802f-9773-522456d36f5f",
+        "task":  "Pick up the blue cube",
+        "credits":  10
+    }
+]
